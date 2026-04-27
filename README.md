@@ -1,13 +1,38 @@
-# AHC006 - Kyocera Solver
+# AHC006 - Food Delivery Solver
 
-Kyocera Programming Contest（AtCoder Heuristic Contest 006）的 Python 解法与评测脚本。
+AtCoder Heuristic Contest 006「Food Delivery」的 Python 解法与评测脚本。
 
 ## 题目概述
 
-- 在一个坐标平面上有一家餐厅和 1000 个候选订单
-- 每个订单包含一个取餐点和一个配送点
-- 从中选出 50 个订单，规划最优配送路线
-- 目标：最小化总行驶距离（类 TSP 问题）
+- 800×800 的平面，AtCoder 办公室在 (400, 400)
+- 今日共有 1000 个外卖订单，第 i 个订单为从餐厅 (a_i, b_i) 配送到目的地 (c_i, d_i)
+- 外卖员 Takahashi 今日配额为处理恰好 **50 个订单**
+- 可自由选择任意 50 个订单，并规划路径（从办公室出发，最终返回办公室）
+- 对每个选中的订单，必须先访问取餐点再访问配送点
+- 移动时间 = 曼哈顿距离，目标：**最小化总行程时间 T**
+- 得分 = round(10^8 / (1000 + T))
+
+## 输入格式
+
+```
+a_1 b_1 c_1 d_1
+...
+a_1000 b_1000 c_1000 d_1000
+```
+
+- 每行为一个订单的取餐坐标和配送坐标
+- 坐标范围 [0, 800]，且曼哈顿距离 |a_i-c_i|+|b_i-d_i| ≥ 100
+
+## 输出格式
+
+```
+m r_1 ... r_m
+n x_1 y_1 ... x_n y_n
+```
+
+- 第一行：选中的订单数 m=50，以及订单编号（1-indexed）
+- 第二行：路径经过的坐标点数 n，以及各点坐标
+- 路径需满足：从 (400,400) 出发，回到 (400,400)，且每个订单先访问取餐点再访问配送点
 
 ## 环境要求
 
@@ -27,22 +52,16 @@ Kyocera Programming Contest（AtCoder Heuristic Contest 006）的 Python 解法�
 **2. 安装 CairoSVG 系统依赖**
 
 ```bash
-# Linux / WSL
 sudo apt install libcairo2-dev libffi-dev
 ```
 
 **3. 安装 ALE-Bench Toolkit**
 
 ```bash
-# 克隆 ALE-Bench 仓库并安装
 git clone https://github.com/SakanaAI/ALE-Bench.git ~/ALE-Bench
 cd ~/ALE-Bench
-
-# 创建虚拟环境
 python3 -m venv ~/ale-bench-env
 source ~/ale-bench-env/bin/activate
-
-# 安装（含评测依赖）
 pip install ".[eval]"
 ```
 
@@ -50,48 +69,31 @@ pip install ".[eval]"
 
 ```bash
 cd ~/ALE-Bench
-
-# 构建所有评测镜像
 bash ./scripts/docker_build_all.sh $(id -u) $(id -g)
-
-# 或仅构建指定版本
-bash ./scripts/docker_build_202301.sh $(id -u) $(id -g)
 ```
 
 ## 使用方法
 
-### Linux / WSL（在终端内）
+### Linux / WSL
 
 ```bash
-# 激活环境
 source ~/ale-bench-env/bin/activate
-
 cd /path/to/ahc006-solver
-
-# 完整评测（full 版，50 个 case，8 workers）默认
 python3 eval.py
 ```
 
-### Windows（通过 CMD 或 PowerShell 直接调用 WSL）
-
-无需打开 WSL 终端，在 Windows 的 CMD / PowerShell / Terminal 中直接运行：
+### Windows（PowerShell 调用 WSL）
 
 ```powershell
-# 完整评测（full 版，50 个 case，8 workers）默认
 wsl -e bash -lc "source ~/ale-bench-env/bin/activate && cd /path/to/ahc006-solver && python3 eval.py"
 ```
 
-> **说明：**
-> - `wsl -e bash -lc` 会启动一个 WSL login shell 并执行引号内的命令
-> - 将 `/path/to/ahc006-solver` 替换为项目在 WSL 中的实际路径（例如 `/mnt/d/86134/Documents/GitHub/ahc006-solver`）
-> - 确保 WSL 中已安装 ale_bench 虚拟环境（见上方安装步骤）
-
 ## 解法说明
 
-贪心策略分两步：
+贪心选单 + 最近邻 TSP：
 
-1. **订单筛选**：从 1000 个候选订单中，按取餐点到餐厅的距离排序，选取最近的 50 个
-2. **路径规划**：对选出的 50 个订单用最近邻启发式（Nearest Neighbor Heuristic）规划配送顺序，从餐厅出发，每次选取距当前位置最近的未访问取餐点
+1. **订单筛选**：将 1000 个订单按取餐点到办公室的曼哈顿距离排序，选最近的 50 个
+2. **路径规划**：最近邻启发式，从当前位置每次选最近的未访问取餐点，取餐后立即送达
 
 ## 文件结构
 
